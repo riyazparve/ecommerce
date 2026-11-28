@@ -1,28 +1,34 @@
 package com.riyaz.ecom.productcatalog.controllers;
 
 import com.riyaz.ecom.productcatalog.dtos.ProductDto;
+import com.riyaz.ecom.productcatalog.dtos.UserDto;
 import com.riyaz.ecom.productcatalog.exceptions.ProductNotFoundException;
 import com.riyaz.ecom.productcatalog.mappers.ProductDtoMapper;
 import com.riyaz.ecom.productcatalog.models.Product;
 import com.riyaz.ecom.productcatalog.services.IProductService;
 import com.riyaz.ecom.productcatalog.validators.ProductValidator;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @RestController
 @RequestMapping("/products")
+@Slf4j
 public class ProductController {
     private final IProductService productService;
     private final ProductValidator productValidator;
     private final ProductDtoMapper productDtoMapper;
+    private final RestTemplate restTemplate;
 
-    public ProductController(IProductService productService, ProductValidator productValidator, ProductDtoMapper productDtoMapper) {
+    public ProductController(IProductService productService, ProductValidator productValidator, ProductDtoMapper productDtoMapper, RestTemplate restTemplate) {
         this.productService = productService;
         this.productValidator = productValidator;
         this.productDtoMapper = productDtoMapper;
+        this.restTemplate = restTemplate;
     }
 
     // This API needs pagination reading all product at once is not a good design practise
@@ -80,6 +86,22 @@ public class ProductController {
     public ResponseEntity<ProductDto> deleteProduct(@PathVariable("productId") Long id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
+    }
+
+
+    @GetMapping("{productId}/{userId}")
+    public ResponseEntity<ProductDto> getUserByProductIdAndUserId(@PathVariable Long productId, @PathVariable Long userId) {
+        Product product = null;
+        try {
+            product = productService.getProductById(productId);
+            UserDto userDto = restTemplate.getForEntity("http://UserAuthService/users/{userId}", UserDto.class, userId).getBody();
+            log.info("UserDto: {}", userDto);
+        } catch (Exception e) {
+            log.error("Error occurred while fetching user: {}", e.getMessage());
+            return ResponseEntity.notFound().build();
+        }
+        ProductDto productDto = productDtoMapper.toDto(product);
+        return ResponseEntity.ok(productDto);
     }
 
 }
