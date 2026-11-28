@@ -42,7 +42,7 @@ class RedirectPageControllerTests {
         var response = controller.razorpayRedirect(parameters);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("Thank you for your purchase on Riyaz Ecom.", response.getBody());
+        assertEquals("Thank you for your purchase on Riyaz Ecommerce.", response.getBody());
     }
 
     @Test
@@ -70,7 +70,7 @@ class RedirectPageControllerTests {
         var response = controller.stripeRedirect("cs_test");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals("Thank you for your purchase on Riyaz Ecom.", response.getBody());
+        assertEquals("Thank you for your purchase on Riyaz Ecommerce.", response.getBody());
         verify(stripePaymentGateway).getCheckoutSessionPaymentStatus("cs_test");
     }
 }
