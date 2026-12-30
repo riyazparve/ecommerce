@@ -79,6 +79,18 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<UserDto> me(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        String token = extractBearerToken(authorizationHeader);
+        if (token == null || !authService.validateToken(token)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return authService.getUserSession(token)
+                .map(session -> ResponseEntity.ok(userMapper.toDto(session.getUser())))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+    }
+
     @PostMapping("/password-reset/request")
     public ResponseEntity<Void> requestPasswordReset(@RequestBody PasswordResetRequestDto request) {
         passwordResetService.requestPasswordReset(request.getEmail());

@@ -184,6 +184,19 @@ Please approve or amend:
 7. **Notifications:** Confirm Amazon SES or select another provider. Amazon SES or Gmail anyone will be fine
 8. **Scope:** Confirm whether payment banking and card options, receipts, and saved addresses are required in the same implementation. - payment receipts and saved addresses are required.
 
+## Approval status
+
+**Approved implementation decisions**
+
+1. Use Spring Framework and Thymeleaf for the customer-facing UI.
+2. Implement Google and Facebook social login.
+3. Implement both Stripe and Razorpay integrations.
+4. Use MySQL for cart persistence.
+5. Elasticsearch is optional and not required for the initial alignment implementation.
+6. Kong and an external load balancer are deferred.
+7. Gmail or Amazon SES are acceptable notification providers; the existing Gmail SMTP integration will remain configurable.
+8. Payment receipts and saved addresses are required.
+
 ## Approval gate
 
 **No implementation changes will be made until the plan is approved.**

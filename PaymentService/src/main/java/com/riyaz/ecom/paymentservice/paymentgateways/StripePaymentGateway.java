@@ -18,8 +18,8 @@ public class StripePaymentGateway implements IPaymentGateway {
     @Value("${stripe.api.key}")
     private String apiKey;
 
-    private static final String REDIRECT_URL =
-            "https://unworried-dancing-proponent.ngrok-free.dev/redirectUrl/stripe?session_id={CHECKOUT_SESSION_ID}";
+    @Value("${payment.callback.base-url:http://localhost:9030}")
+    private String callbackBaseUrl;
 
     public String getCheckoutSessionPaymentStatus(String sessionId) {
         if (sessionId == null || sessionId.isBlank()) {
@@ -51,7 +51,7 @@ public class StripePaymentGateway implements IPaymentGateway {
                             .setAfterCompletion(PaymentLinkCreateParams.AfterCompletion.builder()
                                     .setType(PaymentLinkCreateParams.AfterCompletion.Type.REDIRECT)
                                     .setRedirect(PaymentLinkCreateParams.AfterCompletion.Redirect.builder()
-                                            .setUrl(REDIRECT_URL)
+                                            .setUrl(callbackBaseUrl + "/redirectUrl/stripe?session_id={CHECKOUT_SESSION_ID}")
                                             .build())
                                     .build())
                             .build();

@@ -26,12 +26,8 @@ class ProductCatalogUseCaseTest {
 
     @Test
     void productsCanBeSearchedByName() throws Exception {
-        String request = HttpTestClient.json(Map.of(
-                "searchTerm", "aft",
-                "pageNumber", 0,
-                "pageSize", 5));
-        HttpResponse<String> response = HttpTestClient.send(
-                AftConfig.CATALOG_URL, "GET", "/search", request);
+        HttpResponse<String> response = HttpTestClient.get(
+                AftConfig.CATALOG_URL, "/search?q=aft&page=0&size=5");
 
         assertEquals(200, response.statusCode());
         assertTrue(HttpTestClient.parseJson(response.body()).path("content").isArray(),
@@ -53,5 +49,12 @@ class ProductCatalogUseCaseTest {
         assertEquals(200, response.statusCode());
         assertTrue(HttpTestClient.parseJson(response.body()).path("name").isTextual(),
                 "Product details should include a product name");
+    }
+
+    @Test
+    void categoriesCanBeListed() throws Exception {
+        HttpResponse<String> response = HttpTestClient.get(AftConfig.CATALOG_URL, "/categories");
+        assertEquals(200, response.statusCode());
+        assertTrue(HttpTestClient.parseJson(response.body()).isArray());
     }
 }

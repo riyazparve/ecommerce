@@ -33,6 +33,18 @@ public class SearchController {
 
     //TODO 2.3. Search: Users must be able to search for products using keywords.
     @GetMapping
+    public Page<ProductDto> getProductsByName(
+            @RequestParam String q,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        SearchRequestDto searchRequestDto = new SearchRequestDto();
+        searchRequestDto.setSearchTerm(q);
+        searchRequestDto.setPageNumber(page);
+        searchRequestDto.setPageSize(size);
+        return searchService.search(searchRequestDto);
+    }
+
+    @GetMapping(params = "!q")
     public Page<ProductDto> getProductsByName(@RequestBody SearchRequestDto searchRequestDto) {
         return searchService.search(searchRequestDto);
     }

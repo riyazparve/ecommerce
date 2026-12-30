@@ -1,0 +1,33 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Riyaz Ecommerce</title></head>
+<body>
+<header>
+  <a href="/">Home</a> |
+  <a th:if="${userId == null}" href="/auth">Login / Sign up</a>
+  <a th:if="${userId != null}" href="/cart">Cart</a> |
+  <a th:if="${userId != null}" href="/orders">Orders</a> |
+  <a th:if="${userId != null}" href="/profile">Profile</a> |
+  <a th:if="${userId != null}" href="/auth/logout">Logout</a>
+</header>
+<main>
+  <h1>Products</h1>
+  <form action="/" method="get">
+    <input name="q" th:value="${q}" placeholder="Search products">
+    <button type="submit">Search</button>
+  </form>
+  <p th:if="${error}" th:text="${error}" style="color:red"></p>
+  <article th:each="product : ${products}">
+    <h2 th:text="${product.name}"></h2>
+    <p th:text="${product.description}"></p>
+    <p th:text="${'Price: ' + product.price}"></p>
+    <img th:if="${product.imageUrl}" th:src="${product.imageUrl}" alt="" width="160">
+    <form th:if="${userId != null}" action="/cart/items" method="post">
+      <input type="hidden" name="productId" th:value="${product.id}">
+      <input type="number" name="quantity" value="1" min="1">
+      <button type="submit">Add to cart</button>
+    </form>
+  </article>
+</main>
+</body>
+</html>

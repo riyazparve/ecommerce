@@ -73,6 +73,9 @@ public class UserController {
         if (userDto.getEmail() != null) {
             user.setEmail(userDto.getEmail());
         }
+        if (userDto.getPhoneNumber() != null) {
+            user.setPhoneNumber(userDto.getPhoneNumber());
+        }
         if (userDto.getRole() != null) {
             user.setRole(userDtoMapper.toEntity(userDto).getRole());
         }

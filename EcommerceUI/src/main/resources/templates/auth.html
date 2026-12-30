@@ -1,0 +1,32 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Account</title></head>
+<body>
+<a href="/">Home</a>
+<h1>Login</h1>
+<p th:if="${error}" th:text="${error}" style="color:red"></p>
+<p th:if="${message}" th:text="${message}" style="color:green"></p>
+<form action="/auth/login" method="post">
+  <input name="email" type="email" placeholder="Email" required>
+  <input name="password" type="password" placeholder="Password" required>
+  <button type="submit">Login</button>
+</form>
+<p>
+  <a href="http://localhost:9010/oauth2/authorization/google">Continue with Google</a> |
+  <a href="http://localhost:9010/oauth2/authorization/facebook">Continue with Facebook</a>
+</p>
+<h2>Sign up</h2>
+<form action="/auth/signup" method="post">
+  <input name="name" placeholder="Name" required>
+  <input name="email" type="email" placeholder="Email" required>
+  <input name="phoneNumber" placeholder="Phone">
+  <input name="password" type="password" placeholder="Password" required>
+  <button type="submit">Create account</button>
+</form>
+<h2>Password reset</h2>
+<form action="/auth/password-reset/request" method="post">
+  <input name="email" type="email" placeholder="Email" required>
+  <button type="submit">Send reset link</button>
+</form>
+</body>
+</html>

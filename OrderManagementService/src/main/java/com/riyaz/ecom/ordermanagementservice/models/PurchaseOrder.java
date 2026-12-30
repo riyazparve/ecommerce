@@ -57,6 +57,10 @@ public class PurchaseOrder {
     private String country;
 
     private String paymentLink;
+    private String paymentProvider;
+    private String paymentReference;
+    private Instant paidAt;
+    private String receiptUrl;
 
     private Instant createdAt;
 
@@ -166,6 +170,38 @@ public class PurchaseOrder {
 
     public void setPaymentLink(String paymentLink) {
         this.paymentLink = paymentLink;
+    }
+
+    public String getPaymentProvider() {
+        return paymentProvider;
+    }
+
+    public void setPaymentProvider(String paymentProvider) {
+        this.paymentProvider = paymentProvider;
+    }
+
+    public String getPaymentReference() {
+        return paymentReference;
+    }
+
+    public void setPaymentReference(String paymentReference) {
+        this.paymentReference = paymentReference;
+    }
+
+    public Instant getPaidAt() {
+        return paidAt;
+    }
+
+    public void setPaidAt(Instant paidAt) {
+        this.paidAt = paidAt;
+    }
+
+    public String getReceiptUrl() {
+        return receiptUrl;
+    }
+
+    public void setReceiptUrl(String receiptUrl) {
+        this.receiptUrl = receiptUrl;
     }
 
     public Instant getCreatedAt() {

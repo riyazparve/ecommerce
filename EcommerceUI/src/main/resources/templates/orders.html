@@ -1,0 +1,16 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Orders</title></head>
+<body>
+<a href="/">Home</a> | <a href="/cart">Cart</a>
+<h1>Order history</h1>
+<article th:each="order : ${orders}">
+  <h2 th:text="${'Order #' + order.orderId}"></h2>
+  <p th:text="${'Status: ' + order.status}"></p>
+  <p th:text="${'Total: ' + order.total}"></p>
+  <a th:if="${order.paymentLink}" th:href="${order.paymentLink}">Pay now</a>
+  <a th:if="${order.paymentMethod == 'ONLINE' and (order.status == 'PROCESSING' or order.status == 'DELIVERED' or order.status == 'SHIPPED' or order.status == 'OUT_FOR_DELIVERY')}"
+     th:href="${'/orders/' + order.orderId + '/receipt'}">Receipt</a>
+</article>
+</body>
+</html>

@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Service
@@ -87,7 +88,13 @@ public class AuthService implements IAuthService {
 
         try {
             String message = objectMapper.writeValueAsString(emailDto);
-            kafkaTemplate.send(NOTIFICATION_SIGNUP_TOPIC, message);
+            CompletableFuture.runAsync(() -> {
+                try {
+                    kafkaTemplate.send(NOTIFICATION_SIGNUP_TOPIC, message);
+                } catch (Exception exception) {
+                    log.warn("Signup notification could not be queued", exception);
+                }
+            });
         } catch (JsonProcessingException e) {
             log.error("Error while sending email", e);
             throw new RuntimeException(e);
@@ -113,6 +120,39 @@ public class AuthService implements IAuthService {
         String token = generateToken(claims);
 
         // generate user session and save it
+        generateAndSaveUserSession(user, token, claims);
+        return Pair.of(user, token);
+    }
+
+    public Pair<User, String> socialLogin(String provider, String providerId, String email, String name) {
+        if (providerId == null || providerId.isBlank() || email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Social provider identity is incomplete");
+        }
+        User user = userRepository.findByEmail(email).orElseGet(() -> {
+            User newUser = new User();
+            newUser.setName(name);
+            newUser.setEmail(email);
+            newUser.setPassword(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+            newUser.setCreationDate(new Date());
+            newUser.setModificationDate(newUser.getCreationDate());
+            newUser.setStatus(Status.ACTIVE);
+            newUser.setEmailVerified(true);
+            Role role = roleRepository.findByName(NON_ADMIN).orElseGet(() -> {
+                Role newRole = new Role();
+                newRole.setName(NON_ADMIN);
+                return roleRepository.save(newRole);
+            });
+            newUser.setRole(List.of(role));
+            return newUser;
+        });
+        user.setProvider(provider);
+        user.setProviderId(providerId);
+        user.setEmailVerified(true);
+        user.setStatus(Status.ACTIVE);
+        user = userRepository.save(user);
+        userSessionRepository.findByUserAndStatus(user, Status.ACTIVE).ifPresent(userSessionRepository::delete);
+        Map<String, Object> claims = generateClaims(user);
+        String token = generateToken(claims);
         generateAndSaveUserSession(user, token, claims);
         return Pair.of(user, token);
     }

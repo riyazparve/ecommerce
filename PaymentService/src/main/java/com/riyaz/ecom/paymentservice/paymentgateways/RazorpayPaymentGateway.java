@@ -28,6 +28,8 @@ public class RazorpayPaymentGateway implements IPaymentGateway {
 
     @Value("${razorpay.key.secret}")
     private String razorpaySecret;
+    @Value("${payment.callback.base-url:http://localhost:9030}")
+    private String callbackBaseUrl;
 
     public boolean verifyPaymentLinkCallback(
             String paymentId,
@@ -79,8 +81,8 @@ public class RazorpayPaymentGateway implements IPaymentGateway {
             paymentLinkRequest.put("description", "Payment for iPhone 18 Pro (1 TB) - Burgundy");
 
             JSONObject customer = new JSONObject();
-            customer.put("name", customerPhone);
-            customer.put("contact", customerName);
+            customer.put("name", customerName);
+            customer.put("contact", customerPhone);
             customer.put("email", customerEmail);
             paymentLinkRequest.put("customer", customer);
 
@@ -94,7 +96,7 @@ public class RazorpayPaymentGateway implements IPaymentGateway {
             notes.put("product_name", "iPhone 18 Pro (1 TB) - Burgundy");
             paymentLinkRequest.put("notes", notes);
 
-            paymentLinkRequest.put("callback_url", "https://unworried-dancing-proponent.ngrok-free.dev/redirectUrl/razorpay");
+            paymentLinkRequest.put("callback_url", callbackBaseUrl + "/redirectUrl/razorpay");
             paymentLinkRequest.put("callback_method", "get");
 
             PaymentLink payment = razorpay.paymentLink.create(paymentLinkRequest);

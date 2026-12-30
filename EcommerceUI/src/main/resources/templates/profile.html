@@ -1,0 +1,27 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Profile</title></head>
+<body>
+<a href="/">Home</a> | <a href="/cart">Cart</a> | <a href="/orders">Orders</a>
+<h1>Profile</h1>
+<p th:text="${profile.name}"></p>
+<p th:text="${profile.email}"></p>
+<h2>Saved addresses</h2>
+<article th:each="address : ${addresses}">
+  <strong th:text="${address.label}"></strong>
+  <p th:text="${address.addressLine1 + ', ' + address.city + ', ' + address.country}"></p>
+</article>
+<h2>Add address</h2>
+<form action="/profile/addresses" method="post">
+  <input name="label" placeholder="Address label" required>
+  <input name="addressLine1" placeholder="Address line 1" required>
+  <input name="addressLine2" placeholder="Address line 2">
+  <input name="city" placeholder="City" required>
+  <input name="state" placeholder="State" required>
+  <input name="postalCode" placeholder="Postal code" required>
+  <input name="country" placeholder="Country" required>
+  <label><input type="checkbox" name="primaryAddress" value="true"> Primary address</label>
+  <button type="submit">Save address</button>
+</form>
+</body>
+</html>

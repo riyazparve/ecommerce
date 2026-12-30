@@ -90,7 +90,7 @@ if ($Stop) {
     $runnerPath = Join-Path $root "run-app.ps1"
     $knownModules = @(
         "ProductCatalog", "UserAuthService", "CartService", "OrderManagementService",
-        "PaymentService", "NotificationService", "ServiceDiscovery"
+        "PaymentService", "NotificationService", "ServiceDiscovery", "EcommerceUI"
     )
     foreach ($module in $knownModules) {
         foreach ($process in $processes) {
@@ -257,7 +257,8 @@ $modules = @(
     "CartService",
     "OrderManagementService",
     "PaymentService",
-    "NotificationService"
+    "NotificationService",
+    "EcommerceUI"
 )
 
 Write-Host "Starting ecommerce applications with profile '$Profile'. Each app opens in its own PowerShell window."

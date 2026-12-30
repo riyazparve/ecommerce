@@ -31,7 +31,10 @@ public class SignUpEmailConsumer {
         this.objectMapper = objectMapper;
     }
 
-    @KafkaListener(topics = {NOTIFICATION_SIGNUP_TOPIC, "password-reset"}, groupId = "sign-up-email-group")
+    @KafkaListener(
+            topics = {NOTIFICATION_SIGNUP_TOPIC, "password-reset", "order-events", "payment-events"},
+            groupId = "sign-up-email-group"
+    )
     public void sendEmail(String message) {
         EmailDto emailDto = null;
         try {

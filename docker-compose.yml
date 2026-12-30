@@ -168,6 +168,7 @@ services:
       SPRING_DATASOURCE_USERNAME: cartservice_app
       SPRING_DATASOURCE_PASSWORD: ${CART_DB_PASSWORD:-cartservice_dev}
       CART_SERVICE_PORT: ${CART_SERVICE_PORT:-9050}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-aft-internal-key}
       PRODUCT_CATALOG_URL: "http://product-catalog:${PRODUCT_SERVICE_PORT:-9020}"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://service-discovery:${SERVICE_DISCOVERY_PORT:-8761}/eureka/"
     ports:
@@ -195,6 +196,7 @@ services:
       CART_SERVICE_URL: "http://cart-service:${CART_SERVICE_PORT:-9050}"
       PAYMENT_SERVICE_URL: "http://payment-service:${PAYMENT_SERVICE_PORT:-9030}"
       ORDER_STATUS_API_KEY: ${ORDER_STATUS_API_KEY:-}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-aft-internal-key}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://service-discovery:${SERVICE_DISCOVERY_PORT:-8761}/eureka/"
     ports:
       - "${ORDER_MANAGEMENT_SERVICE_PORT:-9060}:${ORDER_MANAGEMENT_SERVICE_PORT:-9060}"
@@ -253,6 +255,32 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://service-discovery:${SERVICE_DISCOVERY_PORT:-8761}/eureka/"
     ports:
       - "${JPA_DEMO_PORT:-9070}:${JPA_DEMO_PORT:-9070}"
+
+  ecommerce-ui:
+    build:
+      context: .
+      dockerfile: EcommerceUI/Dockerfile
+    depends_on:
+      service-discovery:
+        condition: service_started
+      user-auth:
+        condition: service_started
+      product-catalog:
+        condition: service_started
+      cart-service:
+        condition: service_started
+      order-management:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: uat
+      ECOMMERCE_UI_PORT: ${ECOMMERCE_UI_PORT:-9080}
+      ECOMMERCE_AUTH_URL: "http://user-auth:${USER_AUTH_SERVICE_PORT:-9010}"
+      ECOMMERCE_CATALOG_URL: "http://product-catalog:${PRODUCT_SERVICE_PORT:-9020}"
+      ECOMMERCE_CART_URL: "http://cart-service:${CART_SERVICE_PORT:-9050}"
+      ECOMMERCE_ORDER_URL: "http://order-management:${ORDER_MANAGEMENT_SERVICE_PORT:-9060}"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://service-discovery:${SERVICE_DISCOVERY_PORT:-8761}/eureka/"
+    ports:
+      - "${ECOMMERCE_UI_PORT:-9080}:${ECOMMERCE_UI_PORT:-9080}"
 
 volumes:
   product_catalog_data:

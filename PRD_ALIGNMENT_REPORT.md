@@ -6,14 +6,15 @@ The repository contains a working backend foundation for most of the ecommerce d
 
 The implementation is **partially aligned** with the PRD. It does not yet provide the complete PRD experience:
 
-- No customer-facing web or mobile UI is present.
-- Social login and email-verification/registration confirmation are not implemented.
+- A Spring MVC/Thymeleaf customer UI is now included for account, catalog, cart, checkout, order, profile, and receipt flows.
+- Google and Facebook social login integration is configured, but provider credentials are required.
+- Email verification/registration confirmation is not fully implemented.
 - Category browsing is not exposed as a dedicated catalog endpoint.
 - Product search uses JPA/database queries, not Elasticsearch; typo correction, suggestions, and search analytics are absent.
 - Cart and order endpoints trust a caller-supplied `userId` and do not enforce JWT authorization themselves.
 - Redis and MongoDB are not used; carts use MySQL.
 - Load balancing and Kong are not deployed.
-- Payment completion is not propagated from PaymentService to Order Management, so online orders remain `AWAITING_PAYMENT`.
+- Payment completion reconciliation exists for Razorpay callbacks and a Stripe callback endpoint; Stripe webhooks are signature-verified but order reconciliation still needs provider event mapping.
 - Stripe webhook handling is only logging; it has no signature verification or order/payment-state update.
 - Payment receipts and notification of order/payment outcomes are missing.
 - Kafka is used for signup and password-reset notifications, but not for the catalog, cart, order, or payment event flows described by the PRD.
@@ -24,9 +25,9 @@ The implementation is **partially aligned** with the PRD. It does not yet provid
 
 | PRD area | Status | Repository evidence and gaps |
 | --- | --- | --- |
-| User registration | Partial | Email signup, duplicate-user checks, BCrypt passwords, and welcome Kafka email exist in `UserAuthService`. Social registration/login profiles are absent. No email verification is implemented. |
+| User registration | Implemented at backend level | Email signup, duplicate-user checks, BCrypt passwords, welcome Kafka email, and optional Google/Facebook OAuth2 login exist. Email verification is not yet confirmed. |
 | Login and logout | Implemented at backend level | `/auth/login`, `/auth/validateToken`, `/auth/logout`, JWT sessions, and BCrypt credential checks exist. No login UI or service-level authorization middleware is present. |
-| Profile management | Partial | Profile read/update and delete APIs exist. Update APIs expose broader user fields and do not enforce “current user” ownership. Phone number and password are not consistently editable through profile endpoints. |
+| Profile management | Implemented at backend level | Profile read/update APIs and saved-address CRUD/primary-address behavior exist. The Spring UI includes profile and saved-address views. |
 | Password reset | Implemented at backend level | Secure random reset tokens, SHA-256 token storage, 15-minute expiry, Kafka email, password update, and active-session invalidation exist. A reset UI and testable mail delivery are absent. |
 | Category browsing | Missing | Category entities and category assignment exist, but no category-list or category-filter endpoint is exposed. `/search/all` provides paged catalog browsing, not category browsing. |
 | Product details | Partial | Product detail responses include mapped product fields and category, and cart prices/names use the catalog. Image and specification support depend on the product model/data and are not guaranteed by a dedicated contract. |
@@ -34,12 +35,12 @@ The implementation is **partially aligned** with the PRD. It does not yet provid
 | Add to cart | Implemented at backend level | Add-by-product, positive quantity validation, price/name/image refresh, and MySQL persistence exist. No Redis cache or Kafka cart event exists. |
 | Cart review | Implemented at backend level | Cart reads return items, quantity, line totals, cart total, and remove/clear operations. |
 | Checkout | Implemented at backend level | Checkout accepts address and `CASH_ON_DELIVERY` or `ONLINE`, refreshes cart prices, creates an immutable order snapshot, and clears the cart. The UI and frontend payment flow are absent. |
-| Order confirmation | Partial | Checkout returns order details in the API. There is no explicit receipt document, confirmation notification, or order-confirmation UI. |
+| Order confirmation | Implemented at backend level | Checkout returns order details and the UI includes order confirmation/history views. A receipt is available after verified online payment. |
 | Order history | Implemented at backend level | `GET /orders/{userId}` and order-detail endpoints exist. |
 | Order tracking | Implemented at backend level | Tracking returns the latest status, and a key-protected status API advances valid delivery transitions. No customer notification or full delivery event stream exists. |
 | Payment methods | Partial | Stripe and Razorpay gateway implementations exist. The active implementation is Stripe; the PRD’s general card/debit/banking method coverage is not presented as a user-selectable payment-method system. |
 | Secure payments | Partial | Razorpay callback signatures and Stripe checkout-session status are verified for redirects. Stripe webhook has no signature verification or state processing, callback URLs are hard-coded to an external ngrok hostname, and payment state is not returned to Order Management. |
-| Payment receipt | Missing | No receipt, invoice, transaction record, or receipt endpoint is present. |
+| Payment receipt | Implemented at backend level | Verified online payments store payment provider/reference/time and expose a receipt endpoint and Spring UI receipt view. |
 | Session management | Partial | Sessions are stored and active for one hour; login replaces an existing active session and logout/password reset invalidates sessions. Session/configuration behavior is not enforced by Spring Security on all protected APIs. |
 
 ## Technical Alignment

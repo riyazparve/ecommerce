@@ -249,6 +249,24 @@ class AuthServiceTest {
         assertFalse(authService.validateToken(token));
     }
 
+    @Test
+    void socialLoginCreatesOrLinksAVerifiedUserAndSession() {
+        User existing = activeUser();
+        existing.setEmail("social@example.com");
+        when(userRepository.findByEmail("social@example.com")).thenReturn(Optional.of(existing));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Pair<User, String> result = authService.socialLogin(
+                "google", "google-123", "social@example.com", "Social User");
+
+        assertEquals("google", result.getFirst().getProvider());
+        assertEquals("google-123", result.getFirst().getProviderId());
+        assertTrue(result.getFirst().isEmailVerified());
+        assertNotNull(result.getSecond());
+        verify(userRepository).save(existing);
+        verify(userSessionRepository).save(any(UserSession.class));
+    }
+
     private User activeUser() {
         User user = new User();
         user.setId(1L);

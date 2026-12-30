@@ -48,6 +48,9 @@ public class UserService implements IUserService {
         if (user.getEmail() != null) {
             existingUser.setEmail(user.getEmail());
         }
+        if (user.getPhoneNumber() != null) {
+            existingUser.setPhoneNumber(user.getPhoneNumber());
+        }
         if (user.getRole() != null) {
             existingUser.setRole(user.getRole());
         }

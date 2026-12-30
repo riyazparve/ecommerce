@@ -22,6 +22,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 public class PasswordResetService {
@@ -77,7 +78,14 @@ public class PasswordResetService {
             emailDto.setTopic(PASSWORD_RESET_TOPIC);
 
             try {
-                kafkaTemplate.send(PASSWORD_RESET_TOPIC, objectMapper.writeValueAsString(emailDto));
+                String message = objectMapper.writeValueAsString(emailDto);
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        kafkaTemplate.send(PASSWORD_RESET_TOPIC, message);
+                    } catch (Exception exception) {
+                        // Reset state is already valid; notification delivery is best-effort.
+                    }
+                });
             } catch (JsonProcessingException e) {
                 throw new IllegalStateException("Could not create password reset email", e);
             }

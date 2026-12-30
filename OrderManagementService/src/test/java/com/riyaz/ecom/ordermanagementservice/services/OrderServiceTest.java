@@ -8,6 +8,8 @@ import com.riyaz.ecom.ordermanagementservice.dtos.CheckoutRequest;
 import com.riyaz.ecom.ordermanagementservice.dtos.DeliveryAddress;
 import com.riyaz.ecom.ordermanagementservice.dtos.OrderResponse;
 import com.riyaz.ecom.ordermanagementservice.dtos.PaymentRequest;
+import com.riyaz.ecom.ordermanagementservice.dtos.PaymentConfirmationRequest;
+import com.riyaz.ecom.ordermanagementservice.dtos.ReceiptResponse;
 import com.riyaz.ecom.ordermanagementservice.models.OrderStatus;
 import com.riyaz.ecom.ordermanagementservice.models.PaymentMethod;
 import com.riyaz.ecom.ordermanagementservice.models.PurchaseOrder;
@@ -138,6 +140,39 @@ class OrderServiceTest {
         assertThrows(ResponseStatusException.class,
                 () -> orderService.updateDeliveryStatus(42L, OrderStatus.DELIVERED));
         verify(orderRepository, never()).save(any(PurchaseOrder.class));
+    }
+
+    @Test
+    void confirmedPaymentMovesOnlineOrderToProcessingAndCreatesReceiptData() {
+        PurchaseOrder order = new PurchaseOrder(
+                7L, new BigDecimal("25.00"), OrderStatus.AWAITING_PAYMENT, PaymentMethod.ONLINE,
+                "1 Main St", null, "Springfield", "IL", "62701", "US"
+        );
+        order.setId(42L);
+        when(orderRepository.findById(42L)).thenReturn(Optional.of(order));
+        when(orderRepository.save(order)).thenReturn(order);
+
+        OrderResponse confirmed = orderService.confirmPayment(
+                42L,
+                new PaymentConfirmationRequest("RAZORPAY", "pay_test", null)
+        );
+
+        assertEquals(OrderStatus.PROCESSING, confirmed.status());
+        assertEquals("RAZORPAY", order.getPaymentProvider());
+        assertEquals("pay_test", order.getPaymentReference());
+        assertEquals(OrderStatus.PROCESSING, order.getStatus());
+    }
+
+    @Test
+    void receiptIsUnavailableUntilPaymentIsConfirmed() {
+        PurchaseOrder order = new PurchaseOrder(
+                7L, new BigDecimal("25.00"), OrderStatus.AWAITING_PAYMENT, PaymentMethod.ONLINE,
+                "1 Main St", null, "Springfield", "IL", "62701", "US"
+        );
+        order.setId(42L);
+        when(orderRepository.findByIdAndUserId(42L, 7L)).thenReturn(Optional.of(order));
+
+        assertThrows(ResponseStatusException.class, () -> orderService.getReceipt(7L, 42L));
     }
 
     private CartDto cart() {

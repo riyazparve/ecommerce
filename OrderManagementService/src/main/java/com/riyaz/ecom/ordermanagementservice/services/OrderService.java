@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.time.Instant;
 
 @Service
 public class OrderService {
@@ -92,6 +93,7 @@ public class OrderService {
                     throw new IllegalStateException("Payment service returned an empty payment link");
                 }
                 order.setPaymentLink(paymentLink);
+                order.setPaymentProvider("STRIPE");
                 order = orderRepository.save(order);
             } catch (RestClientException | IllegalStateException exception) {
                 order.setStatus(OrderStatus.PAYMENT_FAILED);
@@ -144,6 +146,37 @@ public class OrderService {
         order.setStatus(nextStatus);
         order = orderRepository.save(order);
         return new OrderTrackingResponse(order.getId(), order.getStatus(), order.getUpdatedAt());
+    }
+
+    public OrderResponse confirmPayment(Long orderId, com.riyaz.ecom.ordermanagementservice.dtos.PaymentConfirmationRequest request) {
+        validateOrderId(orderId);
+        if (request == null || isBlank(request.provider()) || isBlank(request.paymentReference())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment confirmation details are required");
+        }
+        PurchaseOrder order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        if (order.getStatus() != OrderStatus.AWAITING_PAYMENT
+                && order.getStatus() != OrderStatus.PAYMENT_FAILED) {
+            return toResponse(order);
+        }
+        order.setPaymentProvider(request.provider().trim());
+        order.setPaymentReference(request.paymentReference().trim());
+        order.setReceiptUrl(blankToNull(request.receiptUrl()));
+        order.setPaidAt(Instant.now());
+        order.setStatus(OrderStatus.PROCESSING);
+        return toResponse(orderRepository.save(order));
+    }
+
+    public com.riyaz.ecom.ordermanagementservice.dtos.ReceiptResponse getReceipt(Long userId, Long orderId) {
+        PurchaseOrder order = findOrder(userId, orderId);
+        if (order.getPaidAt() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment has not been confirmed");
+        }
+        return new com.riyaz.ecom.ordermanagementservice.dtos.ReceiptResponse(
+                order.getId(), order.getUserId(), order.getTotal(),
+                order.getPaymentProvider(), order.getPaymentReference(),
+                order.getPaidAt(), order.getReceiptUrl()
+        );
     }
 
     private PurchaseOrder findOrder(Long userId, Long orderId) {

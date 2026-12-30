@@ -20,7 +20,10 @@ class NotificationServiceApplicationTests {
                 .getMethod("sendEmail", String.class)
                 .getAnnotation(KafkaListener.class);
 
-        assertArrayEquals(new String[]{"user-signup", "password-reset"}, listener.topics());
+        assertArrayEquals(
+                new String[]{"user-signup", "password-reset", "order-events", "payment-events"},
+                listener.topics()
+        );
     }
 
 }
