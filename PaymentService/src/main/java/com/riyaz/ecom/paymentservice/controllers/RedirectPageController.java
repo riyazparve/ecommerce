@@ -9,6 +9,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Map;
 
@@ -20,13 +26,26 @@ public class RedirectPageController {
     public static final String THANK_YOU_MESSAGE = "Thank you for your purchase on Riyaz Ecommerce.";
     private final RazorpayPaymentGateway razorpayPaymentGateway;
     private final StripePaymentGateway stripePaymentGateway;
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final String orderServiceUrl;
+    private final String orderStatusApiKey;
 
+    @Autowired
     public RedirectPageController(
             RazorpayPaymentGateway razorpayPaymentGateway,
-            StripePaymentGateway stripePaymentGateway
+            StripePaymentGateway stripePaymentGateway,
+            @Value("${order.service.url:http://localhost:9060}") String orderServiceUrl,
+            @Value("${order.status.api-key:}") String orderStatusApiKey
     ) {
         this.razorpayPaymentGateway = razorpayPaymentGateway;
         this.stripePaymentGateway = stripePaymentGateway;
+        this.orderServiceUrl = orderServiceUrl;
+        this.orderStatusApiKey = orderStatusApiKey;
+    }
+
+    public RedirectPageController(RazorpayPaymentGateway razorpayPaymentGateway,
+                                  StripePaymentGateway stripePaymentGateway) {
+        this(razorpayPaymentGateway, stripePaymentGateway, "http://localhost:9060", "");
     }
 
     @GetMapping("/razorpay")
@@ -52,6 +71,7 @@ public class RedirectPageController {
             return ResponseEntity.ok("Payment was not completed. Status: " + status);
         }
         log.info("Razorpay payment callback verified");
+        confirmOrder(referenceId, "RAZORPAY", paymentId, null);
         return ResponseEntity.ok(THANK_YOU_MESSAGE);
     }
 
@@ -73,5 +93,26 @@ public class RedirectPageController {
 
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private void confirmOrder(String orderId, String provider, String paymentReference, String receiptUrl) {
+        if (orderId == null || orderId.isBlank() || orderStatusApiKey.isBlank()) {
+            return;
+        }
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-Order-Status-Key", orderStatusApiKey);
+            Map<String, String> body = receiptUrl == null
+                    ? Map.of("provider", provider, "paymentReference", paymentReference)
+                    : Map.of("provider", provider, "paymentReference", paymentReference, "receiptUrl", receiptUrl);
+            restTemplate.postForEntity(
+                    orderServiceUrl + "/orders/" + orderId + "/payment-confirmed",
+                    new HttpEntity<>(body, headers),
+                    Map.class
+            );
+        } catch (Exception exception) {
+            log.error("Could not reconcile confirmed payment with order {}", orderId, exception);
+        }
     }
 }

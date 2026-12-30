@@ -10,7 +10,7 @@ The module also contains education-oriented JPA models such as learners, instruc
 
 ## API
 
-The application listens on port `9090` by default.
+The application listens on port `9070` by default. Override it with the `JPA_DEMO_PORT` environment variable.
 
 | Resource | Base path | Capabilities |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Create and update operations accept the corresponding JSON DTO and validate it b
 
 ## Configuration and running
 
-Requires Java 17 and a MySQL instance. `src/main/resources/application.properties` configures a database named `jpa_demo` on `localhost:3306`; create that database and configure valid credentials before starting the application. Hibernate schema updates and SQL logging are enabled by the current application configuration.
+Requires Java 17. The default `local` profile uses an in-memory H2 database; its data is temporary. The `dev` profile connects to local MySQL and creates the `jpademo` database if absent (the configured MySQL account must have permission to create databases). The `aws` profile uses an externally configured database, and `uat` connects to the `jpa-demo-db` container in Docker Compose. `JPA_DDL_AUTO` defaults to `validate` for AWS; local, dev, and UAT use schema updates.
 
 From the repository root in PowerShell:
 
 ```powershell
 .\mvnw.cmd -pl jpa-demo verify
-.\mvnw.cmd -pl jpa-demo spring-boot:run
+.\mvnw.cmd -pl jpa-demo -Dspring-boot.run.profiles=local spring-boot:run
 ```
 
 Do not commit database credentials.

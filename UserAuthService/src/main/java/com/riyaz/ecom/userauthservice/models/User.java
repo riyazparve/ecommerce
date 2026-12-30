@@ -15,6 +15,9 @@ public class User extends BaseModel {
     private String email;
     private String phoneNumber;
     private String password;
+    private String provider;
+    private String providerId;
+    private boolean emailVerified;
 
     @ManyToMany
     private List<Role> role;

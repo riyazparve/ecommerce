@@ -1,0 +1,25 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Checkout</title></head>
+<body>
+<a href="/cart">Back to cart</a>
+<h1>Checkout</h1>
+<p th:text="${'Order total: ' + cart.total}"></p>
+<form action="/checkout" method="post">
+  <h2>Delivery address</h2>
+  <input name="addressLine1" placeholder="Address line 1" required>
+  <input name="addressLine2" placeholder="Address line 2">
+  <input name="city" placeholder="City" required>
+  <input name="state" placeholder="State" required>
+  <input name="postalCode" placeholder="Postal code" required>
+  <input name="country" placeholder="Country" required>
+  <h2>Payment</h2>
+  <label><input type="radio" name="paymentMethod" value="CASH_ON_DELIVERY" checked> Cash on delivery</label>
+  <label><input type="radio" name="paymentMethod" value="ONLINE"> Online payment</label>
+  <input name="customerName" placeholder="Customer name for online payment">
+  <input name="customerPhone" placeholder="Phone for online payment">
+  <input name="customerEmail" type="email" placeholder="Email for online payment">
+  <button type="submit">Place order</button>
+</form>
+</body>
+</html>

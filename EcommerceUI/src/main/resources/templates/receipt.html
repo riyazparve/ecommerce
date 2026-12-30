@@ -1,0 +1,13 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Payment receipt</title></head>
+<body>
+<a href="/orders">Back to orders</a>
+<h1>Payment receipt</h1>
+<p th:text="${'Order #' + receipt.orderId}"></p>
+<p th:text="${'Amount: ' + receipt.amount}"></p>
+<p th:text="${'Provider: ' + receipt.provider}"></p>
+<p th:text="${'Payment reference: ' + receipt.paymentReference}"></p>
+<p th:text="${'Paid at: ' + receipt.paidAt}"></p>
+</body>
+</html>

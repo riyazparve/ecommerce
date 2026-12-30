@@ -1,5 +1,8 @@
 package com.riyaz.ecom.userauthservice.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.riyaz.ecom.userauthservice.dtos.EmailDto;
 import com.riyaz.ecom.userauthservice.exceptions.UserAlreadyExistsException;
 import com.riyaz.ecom.userauthservice.models.Role;
 import com.riyaz.ecom.userauthservice.models.Status;
@@ -13,6 +16,7 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.util.Pair;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Service
@@ -32,15 +37,19 @@ public class AuthService implements IAuthService {
     private final UserSessionRepository userSessionRepository;
     private final SecretKey secretKey;
     private final PasswordEncoder passwordEncoder;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ObjectMapper objectMapper;
 
     public AuthService(UserRepository userRepository, RoleRepository roleRepository,
                        UserSessionRepository userSessionRepository, SecretKey secretKey,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder, KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.userSessionRepository = userSessionRepository;
         this.secretKey = secretKey;
         this.passwordEncoder = passwordEncoder;
+        this.kafkaTemplate = kafkaTemplate;
+        this.objectMapper = objectMapper;
     }
 
     public User signup(String name, String email, String phoneNumber, String password) throws UserAlreadyExistsException {
@@ -54,6 +63,8 @@ public class AuthService implements IAuthService {
         user.setEmail(email);
         user.setPhoneNumber(phoneNumber);
         user.setPassword(passwordEncoder.encode(password));
+        user.setCreationDate(new Date());
+        user.setModificationDate(user.getCreationDate());
         user.setStatus(Status.ACTIVE);
 
         Optional<Role> roleOptional = roleRepository.findByName(NON_ADMIN);
@@ -67,7 +78,29 @@ public class AuthService implements IAuthService {
         }
         user.setRole(List.of(role));
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+        EmailDto emailDto = new EmailDto();
+        emailDto.setSubject("Welcome to Riyaz Ecommerce");
+        emailDto.setBody("Welcome to Riyaz Ecommerce");
+        emailDto.setTo(savedUser.getEmail());
+        String NOTIFICATION_SIGNUP_TOPIC = "user-signup";
+        emailDto.setTopic(NOTIFICATION_SIGNUP_TOPIC);
+
+        try {
+            String message = objectMapper.writeValueAsString(emailDto);
+            CompletableFuture.runAsync(() -> {
+                try {
+                    kafkaTemplate.send(NOTIFICATION_SIGNUP_TOPIC, message);
+                } catch (Exception exception) {
+                    log.warn("Signup notification could not be queued", exception);
+                }
+            });
+        } catch (JsonProcessingException e) {
+            log.error("Error while sending email", e);
+            throw new RuntimeException(e);
+        }
+
+        return savedUser;
     }
 
     public Pair<User, String> login(String email, String password) {
@@ -87,6 +120,39 @@ public class AuthService implements IAuthService {
         String token = generateToken(claims);
 
         // generate user session and save it
+        generateAndSaveUserSession(user, token, claims);
+        return Pair.of(user, token);
+    }
+
+    public Pair<User, String> socialLogin(String provider, String providerId, String email, String name) {
+        if (providerId == null || providerId.isBlank() || email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Social provider identity is incomplete");
+        }
+        User user = userRepository.findByEmail(email).orElseGet(() -> {
+            User newUser = new User();
+            newUser.setName(name);
+            newUser.setEmail(email);
+            newUser.setPassword(passwordEncoder.encode(java.util.UUID.randomUUID().toString()));
+            newUser.setCreationDate(new Date());
+            newUser.setModificationDate(newUser.getCreationDate());
+            newUser.setStatus(Status.ACTIVE);
+            newUser.setEmailVerified(true);
+            Role role = roleRepository.findByName(NON_ADMIN).orElseGet(() -> {
+                Role newRole = new Role();
+                newRole.setName(NON_ADMIN);
+                return roleRepository.save(newRole);
+            });
+            newUser.setRole(List.of(role));
+            return newUser;
+        });
+        user.setProvider(provider);
+        user.setProviderId(providerId);
+        user.setEmailVerified(true);
+        user.setStatus(Status.ACTIVE);
+        user = userRepository.save(user);
+        userSessionRepository.findByUserAndStatus(user, Status.ACTIVE).ifPresent(userSessionRepository::delete);
+        Map<String, Object> claims = generateClaims(user);
+        String token = generateToken(claims);
         generateAndSaveUserSession(user, token, claims);
         return Pair.of(user, token);
     }

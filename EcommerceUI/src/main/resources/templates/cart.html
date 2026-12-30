@@ -1,0 +1,15 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Cart</title></head>
+<body>
+<a href="/">Home</a> | <a href="/orders">Orders</a>
+<h1>Cart</h1>
+<article th:each="item : ${cart.items}">
+  <h2 th:text="${item.productName}"></h2>
+  <p th:text="${'Quantity: ' + item.quantity}"></p>
+  <p th:text="${'Line total: ' + item.lineTotal}"></p>
+</article>
+<p th:text="${'Cart total: ' + cart.total}"></p>
+<p><a href="/checkout">Proceed to checkout</a></p>
+</body>
+</html>

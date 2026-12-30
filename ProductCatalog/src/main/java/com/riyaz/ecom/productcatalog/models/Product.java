@@ -17,6 +17,8 @@ public class Product extends BaseModel {
     private Category category;
     private Double price;
     private String imageUrl;
+    @Column(length = 4000)
+    private String specifications;
 
     private Boolean isPrimeProduct; // this data should not be exposed to external entities
 }
