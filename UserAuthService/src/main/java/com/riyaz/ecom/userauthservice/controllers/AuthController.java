@@ -4,6 +4,7 @@ import com.riyaz.ecom.userauthservice.dtos.*;
 import com.riyaz.ecom.userauthservice.exceptions.UserAlreadyExistsException;
 import com.riyaz.ecom.userauthservice.models.User;
 import com.riyaz.ecom.userauthservice.services.AuthService;
+import com.riyaz.ecom.userauthservice.services.PasswordResetService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.util.Pair;
 import org.springframework.http.HttpStatus;
@@ -20,10 +21,13 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
     private final UserMapper userMapper;
 
-    public AuthController(AuthService authService, UserMapper userMapper) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService,
+                          UserMapper userMapper) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
         this.userMapper = userMapper;
     }
 
@@ -73,6 +77,22 @@ public class AuthController {
         }
         authService.logout(token);
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/password-reset/request")
+    public ResponseEntity<Void> requestPasswordReset(@RequestBody PasswordResetRequestDto request) {
+        passwordResetService.requestPasswordReset(request.getEmail());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/password-reset/confirm")
+    public ResponseEntity<Void> confirmPasswordReset(@RequestBody PasswordResetConfirmDto request) {
+        try {
+            passwordResetService.resetPassword(request.getToken(), request.getNewPassword());
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     private String extractBearerToken(String authorizationHeader) {

@@ -1,5 +1,8 @@
 package com.riyaz.ecom.userauthservice.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.riyaz.ecom.userauthservice.dtos.EmailDto;
 import com.riyaz.ecom.userauthservice.exceptions.UserAlreadyExistsException;
 import com.riyaz.ecom.userauthservice.models.Role;
 import com.riyaz.ecom.userauthservice.models.Status;
@@ -13,6 +16,7 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.util.Pair;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -32,15 +36,19 @@ public class AuthService implements IAuthService {
     private final UserSessionRepository userSessionRepository;
     private final SecretKey secretKey;
     private final PasswordEncoder passwordEncoder;
+    private final KafkaTemplate<String, String> kafkaTemplate;
+    private final ObjectMapper objectMapper;
 
     public AuthService(UserRepository userRepository, RoleRepository roleRepository,
                        UserSessionRepository userSessionRepository, SecretKey secretKey,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder, KafkaTemplate<String, String> kafkaTemplate, ObjectMapper objectMapper) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.userSessionRepository = userSessionRepository;
         this.secretKey = secretKey;
         this.passwordEncoder = passwordEncoder;
+        this.kafkaTemplate = kafkaTemplate;
+        this.objectMapper = objectMapper;
     }
 
     public User signup(String name, String email, String phoneNumber, String password) throws UserAlreadyExistsException {
@@ -54,6 +62,8 @@ public class AuthService implements IAuthService {
         user.setEmail(email);
         user.setPhoneNumber(phoneNumber);
         user.setPassword(passwordEncoder.encode(password));
+        user.setCreationDate(new Date());
+        user.setModificationDate(user.getCreationDate());
         user.setStatus(Status.ACTIVE);
 
         Optional<Role> roleOptional = roleRepository.findByName(NON_ADMIN);
@@ -67,7 +77,23 @@ public class AuthService implements IAuthService {
         }
         user.setRole(List.of(role));
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+        EmailDto emailDto = new EmailDto();
+        emailDto.setSubject("Welcome to Riyaz Ecommerce");
+        emailDto.setBody("Welcome to Riyaz Ecommerce");
+        emailDto.setTo(savedUser.getEmail());
+        String NOTIFICATION_SIGNUP_TOPIC = "user-signup";
+        emailDto.setTopic(NOTIFICATION_SIGNUP_TOPIC);
+
+        try {
+            String message = objectMapper.writeValueAsString(emailDto);
+            kafkaTemplate.send(NOTIFICATION_SIGNUP_TOPIC, message);
+        } catch (JsonProcessingException e) {
+            log.error("Error while sending email", e);
+            throw new RuntimeException(e);
+        }
+
+        return savedUser;
     }
 
     public Pair<User, String> login(String email, String password) {

@@ -10,7 +10,7 @@ public interface IUserService {
     List<User> getAllUsers();
     User getUserById(Long id);
     User createUser(User user);
-    User updateUser(User user);
-    User replaceUser(User user);
+    User updateUser(Long userId, User user);
+    User replaceUser(Long userId, User user);
     void deleteUser(Long id);
 };

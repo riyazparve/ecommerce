@@ -1,19 +1,27 @@
 package com.riyaz.ecom.userauthservice.services;
 
 import com.riyaz.ecom.userauthservice.models.User;
+import com.riyaz.ecom.userauthservice.repositories.PasswordResetTokenRepository;
 import com.riyaz.ecom.userauthservice.repositories.UserRepository;
+import com.riyaz.ecom.userauthservice.repositories.UserSessionRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class UserService implements IUserService {
 
     private final UserRepository userRepository;
+    private final UserSessionRepository userSessionRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository,
+                       UserSessionRepository userSessionRepository,
+                       PasswordResetTokenRepository passwordResetTokenRepository) {
         this.userRepository = userRepository;
+        this.userSessionRepository = userSessionRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
     }
 
     @Override
@@ -32,19 +40,38 @@ public class UserService implements IUserService {
     }
 
     @Override
-    public User updateUser(User user) {
-        return userRepository.save(user);
+    public User updateUser(Long userId, User user) {
+        User existingUser = getUserById(userId);
+        if (user.getName() != null) {
+            existingUser.setName(user.getName());
+        }
+        if (user.getEmail() != null) {
+            existingUser.setEmail(user.getEmail());
+        }
+        if (user.getRole() != null) {
+            existingUser.setRole(user.getRole());
+        }
+        return userRepository.save(existingUser);
     }
 
     @Override
-    public User replaceUser(User user) {
-        return userRepository.save(user);
+    public User replaceUser(Long userId, User user) {
+        User existingUser = getUserById(userId);
+        existingUser.setName(user.getName());
+        existingUser.setEmail(user.getEmail());
+        existingUser.setRole(user.getRole());
+        return userRepository.save(existingUser);
     }
 
     @Override
+    @Transactional
     public void deleteUser(Long id) {
         if (id == null)
             throw new IllegalArgumentException("User id cannot be null");
-        userRepository.deleteById(id);
+        userRepository.findById(id).ifPresent(user -> {
+            passwordResetTokenRepository.deleteAllByUser(user);
+            userSessionRepository.deleteAllByUser(user);
+            userRepository.delete(user);
+        });
     }
 }

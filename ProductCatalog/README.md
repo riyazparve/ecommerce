@@ -21,7 +21,7 @@ The application also contains centralized controller advice, product validators,
 
 ## API
 
-Base URL: `http://localhost:8080`
+Base URL: `http://localhost:9020`
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -46,6 +46,6 @@ Requires Java 17. From the repository root in PowerShell:
 .\mvnw.cmd -pl ProductCatalog -Dspring-boot.run.profiles=local spring-boot:run
 ```
 
-The `local` profile configures an in-memory H2 database and selects `fakeStoreProductService`. The `dev` profile configures MySQL and selects `storageProductService`; set up the database and provide valid credentials before using it. To select a provider explicitly, set `product.service.selected-service` to `fakeStoreProductService` or `storageProductService` in the active configuration.
+The `local` profile configures an in-memory H2 database and selects `fakeStoreProductService` (requires network access to FakeStore). The `dev` profile configures local MySQL and selects `storageProductService`; it creates the `productcatalogservice` database if absent, provided the MySQL account may create databases. The `aws` profile takes its JDBC settings from environment variables and validates the existing schema by default. The `uat` profile uses the Product Catalog MySQL container in Docker Compose. To select a provider explicitly, set `product.service.selected-service` to `fakeStoreProductService` or `storageProductService` in the active configuration.
 
-The application uses port `8080` unless `server.port` is overridden. `FetchModes.MD` contains notes on JPA fetching behavior explored by this module.
+The application listens on port `9020` by default. Override it with the `PRODUCT_SERVICE_PORT` environment variable. `FetchModes.MD` contains notes on JPA fetching behavior explored by this module.

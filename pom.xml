@@ -26,6 +26,9 @@
         <module>UserAuthService</module>
         <module>PaymentService</module>
         <module>ServiceDiscovery</module>
+        <module>NotificationService</module>
+        <module>CartService</module>
+        <module>OrderManagementService</module>
     </modules>
 
     <properties>

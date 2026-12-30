@@ -1,6 +1,8 @@
 package com.riyaz.ecom.userauthservice.controllers;
 
 import com.riyaz.ecom.userauthservice.dtos.LoginRequestDto;
+import com.riyaz.ecom.userauthservice.dtos.PasswordResetConfirmDto;
+import com.riyaz.ecom.userauthservice.dtos.PasswordResetRequestDto;
 import com.riyaz.ecom.userauthservice.dtos.SignupRequestDto;
 import com.riyaz.ecom.userauthservice.dtos.SignupResponseDto;
 import com.riyaz.ecom.userauthservice.dtos.UserDto;
@@ -8,6 +10,7 @@ import com.riyaz.ecom.userauthservice.dtos.UserMapper;
 import com.riyaz.ecom.userauthservice.exceptions.UserAlreadyExistsException;
 import com.riyaz.ecom.userauthservice.models.User;
 import com.riyaz.ecom.userauthservice.services.AuthService;
+import com.riyaz.ecom.userauthservice.services.PasswordResetService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -26,6 +29,9 @@ class AuthControllerTest {
 
     @Mock
     private AuthService authService;
+
+    @Mock
+    private PasswordResetService passwordResetService;
 
     @Mock
     private UserMapper userMapper;
@@ -171,5 +177,41 @@ class AuthControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNull(response.getBody());
         verify(authService).logout("jwt-token");
+    }
+
+    @Test
+    void passwordResetRequestReturnsAcceptedWithoutExposingAccountExistence() {
+        PasswordResetRequestDto request = new PasswordResetRequestDto();
+        request.setEmail("user@example.com");
+
+        ResponseEntity<Void> response = authController.requestPasswordReset(request);
+
+        assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
+        verify(passwordResetService).requestPasswordReset("user@example.com");
+    }
+
+    @Test
+    void passwordResetConfirmationReturnsNoContent() {
+        PasswordResetConfirmDto request = new PasswordResetConfirmDto();
+        request.setToken("reset-token");
+        request.setNewPassword("new-password");
+
+        ResponseEntity<Void> response = authController.confirmPasswordReset(request);
+
+        assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+        verify(passwordResetService).resetPassword("reset-token", "new-password");
+    }
+
+    @Test
+    void passwordResetConfirmationRejectsInvalidToken() {
+        PasswordResetConfirmDto request = new PasswordResetConfirmDto();
+        request.setToken("expired-token");
+        request.setNewPassword("new-password");
+        doThrow(new IllegalArgumentException("Invalid or expired password reset token"))
+                .when(passwordResetService).resetPassword("expired-token", "new-password");
+
+        ResponseEntity<Void> response = authController.confirmPasswordReset(request);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     }
 }

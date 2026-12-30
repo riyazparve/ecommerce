@@ -1,5 +1,6 @@
 package com.riyaz.ecom.userauthservice.services;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.riyaz.ecom.userauthservice.exceptions.UserAlreadyExistsException;
 import com.riyaz.ecom.userauthservice.models.Role;
 import com.riyaz.ecom.userauthservice.models.Status;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.util.Pair;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -45,10 +47,16 @@ class AuthServiceTest {
     private AuthService authService;
     private final AtomicReference<UserSession> savedSession = new AtomicReference<>();
 
+    @Mock
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    private ObjectMapper objectMapper;
+
     @BeforeEach
     void setUp() {
         SecretKey secretKey = Jwts.SIG.HS256.key().build();
-        authService = new AuthService(userRepository, roleRepository, userSessionRepository, secretKey, passwordEncoder);
+        objectMapper = new ObjectMapper();
+        authService = new AuthService(userRepository, roleRepository, userSessionRepository, secretKey, passwordEncoder, kafkaTemplate, objectMapper);
         lenient().when(userSessionRepository.save(any(UserSession.class))).thenAnswer(invocation -> {
             UserSession session = invocation.getArgument(0);
             savedSession.set(session);
